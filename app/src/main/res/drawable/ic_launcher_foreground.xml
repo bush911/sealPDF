@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Document Sheet with folded corner -->
+    <path
+        android:fillColor="#E0F7F4"
+        android:pathData="M34,26 C31.79,26 30,27.79 30,30 L30,78 C30,80.21 31.79,82 34,82 L74,82 C76.21,82 78,80.21 78,78 L78,42 L62,26 Z" />
+    <!-- Folded corner accent -->
+    <path
+        android:fillColor="#8CE2D7"
+        android:pathData="M62,26 L62,38 C62,40.21 63.79,42 66,42 L78,42 Z" />
+    <!-- Shield Lock Badge centered on sheet -->
+    <path
+        android:fillColor="#006A6A"
+        android:pathData="M54,43 L68,48.5 L68,58.5 C68,67.2 62.1,74.3 54,77 C45.9,74.3 40,67.2 40,58.5 L40,48.5 Z" />
+    <!-- Lock shackle -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M49.5,57 L49.5,54 C49.5,51.5 51.5,49.5 54,49.5 C56.5,49.5 58.5,51.5 58.5,54 L58.5,57" />
+    <!-- Lock body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47.5,56.5 L60.5,56.5 C61.3,56.5 62,57.2 62,58 L62,66.5 C62,67.3 61.3,68 60.5,68 L47.5,68 C46.7,68 46,67.3 46,66.5 L46,58 C46,57.2 46.7,56.5 47.5,56.5 Z" />
+    <!-- Keyhole -->
+    <path
+        android:fillColor="#006A6A"
+        android:pathData="M54,60.2 A1.8,1.8 0 1,0 54,63.8 A1.8,1.8 0 1,0 54,60.2 Z M53.2,63 L54.8,63 L55.1,65.8 L52.9,65.8 Z" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Strictly scoped to temporary encrypted PDFs awaiting share -->
+    <cache-path
+        name="outgoing_pdfs"
+        path="outgoing/" />
+</paths>
