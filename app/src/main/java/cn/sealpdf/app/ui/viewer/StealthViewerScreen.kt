@@ -83,10 +83,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.sealpdf.app.core.crypto.StoredIdentityCert
+import cn.sealpdf.app.ui.components.ExpressiveDivider
 import cn.sealpdf.app.ui.components.ExpressiveGroupCard
 import cn.sealpdf.app.ui.components.ExpressiveRow
 import cn.sealpdf.app.ui.components.ExpressiveTopBar
 import cn.sealpdf.app.ui.components.ZeroNetworkShieldPill
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.MonoCodeStyle
 import java.io.File
 
@@ -104,6 +106,7 @@ fun StealthViewerScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val s = LocalSealStrings.current
     when (state) {
         StealthViewerUiState.Closed -> Unit
 
@@ -119,7 +122,7 @@ fun StealthViewerScreen(
                     LoadingIndicator(modifier = Modifier.size(56.dp))
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "正在载入离线安全沙箱…",
+                        text = s.viewerLoadingTitle,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -180,7 +183,7 @@ fun StealthViewerScreen(
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "无法打开文档",
+                            text = s.viewerErrorTitle,
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -195,7 +198,7 @@ fun StealthViewerScreen(
                             onClick = onClose,
                             shape = CircleShape
                         ) {
-                            Text("关闭并返回")
+                            Text(s.closeAndReturn)
                         }
                     }
                 }
@@ -214,7 +217,6 @@ fun StealthViewerScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StealthCertificatePromptView(
     state: StealthViewerUiState.CertificatePrompt,
@@ -226,6 +228,7 @@ private fun StealthCertificatePromptView(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
+    val s = LocalSealStrings.current
     var passwordPromptTarget by remember { mutableStateOf<StoredIdentityCert?>(null) }
 
     Column(
@@ -239,8 +242,8 @@ private fun StealthCertificatePromptView(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         ExpressiveTopBar(
-            title = "证书加密 PDF 解锁",
-            subtitle = "ISO 32000 PKCS#7 · 零联网防截屏沙箱",
+            title = s.viewerCertTopTitle,
+            subtitle = s.viewerCertTopSub,
             onBack = onClose
         )
 
@@ -267,7 +270,7 @@ private fun StealthCertificatePromptView(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
-                ZeroNetworkShieldPill(label = "私钥证书匹配解密 · 零联网 · 防截屏")
+                ZeroNetworkShieldPill(label = s.viewerCertShield)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
@@ -279,7 +282,7 @@ private fun StealthCertificatePromptView(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "此 PDF 使用 X.509 公钥证书加密，需要匹配的本地 .p12 私钥证书才能解密阅读。",
+                    text = s.viewerCertDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -306,12 +309,12 @@ private fun StealthCertificatePromptView(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "本机尚未导入任何私钥证书 (.p12)",
+                        text = s.viewerNoP12Title,
                         style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "请先进入「证书与密钥管理」导入你对应的 .p12 / .pfx 私钥，返回后点重试即可自动免口令解锁。",
+                        text = s.viewerNoP12Body,
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -321,24 +324,21 @@ private fun StealthCertificatePromptView(
                         onClick = onOpenCertificateManager,
                         shape = CircleShape
                     ) {
-                        Text("去导入 .p12 私钥证书")
+                        Text(s.viewerGoImportP12Btn)
                     }
                 }
             }
         } else {
             ExpressiveGroupCard {
                 identities.forEachIndexed { idx, identity ->
-                    if (idx > 0) {
-                        cn.sealpdf.app.ui.components.ExpressiveDivider()
-                    }
+                    if (idx > 0) ExpressiveDivider()
                     ExpressiveRow(
                         icon = Icons.Rounded.Key,
                         title = identity.label,
-                        subtitle = if (identity.autoUnlockEnabled) {
-                            "点击直接免口令尝试解锁 · 指纹 ${identity.sha256Fingerprint.take(14)}…"
-                        } else {
-                            "点击输入私钥密码解锁 · 指纹 ${identity.sha256Fingerprint.take(14)}…"
-                        },
+                        subtitle = s.viewerCertItemSub(
+                            autoUnlock = identity.autoUnlockEnabled,
+                            fpPrefix = identity.sha256Fingerprint.take(14)
+                        ),
                         enabled = !state.isUnlocking,
                         onClick = {
                             if (identity.autoUnlockEnabled) {
@@ -360,7 +360,7 @@ private fun StealthCertificatePromptView(
                     modifier = Modifier.weight(1f),
                     shape = CircleShape
                 ) {
-                    Text("导入新 .p12 证书")
+                    Text(s.viewerImportNewP12Btn)
                 }
                 FilledTonalButton(
                     onClick = onRetryAutoCertMatch,
@@ -368,7 +368,7 @@ private fun StealthCertificatePromptView(
                     modifier = Modifier.weight(1f),
                     shape = CircleShape
                 ) {
-                    Text("自动匹配本机证书")
+                    Text(s.viewerAutoMatchBtn)
                 }
             }
         }
@@ -380,14 +380,14 @@ private fun StealthCertificatePromptView(
         AlertDialog(
             onDismissRequest = { passwordPromptTarget = null },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("输入「${target.label}」私钥密码") },
+            title = { Text(s.viewerP12DialogTitle(target.label)) },
             text = {
                 OutlinedTextField(
                     value = pwd,
                     onValueChange = { pwd = it },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    label = { Text("私钥保护密码") },
+                    label = { Text(s.viewerEnterP12PwdLabel) },
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         autoCorrectEnabled = false,
@@ -412,10 +412,10 @@ private fun StealthCertificatePromptView(
                         onUnlockWithIdentity(chosen, pwd)
                     },
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("解锁文档") }
+                ) { Text(s.viewerUnlockDocBtn) }
             },
             dismissButton = {
-                TextButton(onClick = { passwordPromptTarget = null }) { Text("取消") }
+                TextButton(onClick = { passwordPromptTarget = null }) { Text(s.cancel) }
             }
         )
     }
@@ -432,6 +432,7 @@ private fun StealthPasswordPromptView(
     var password by remember(state.stagedFile) { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
+    val s = LocalSealStrings.current
 
     Column(
         modifier = modifier
@@ -443,8 +444,8 @@ private fun StealthPasswordPromptView(
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         ExpressiveTopBar(
-            title = "离线安全阅览",
-            subtitle = "零联网防截屏沙箱",
+            title = s.viewerPwdTopTitle,
+            subtitle = s.viewerPwdTopSub,
             onBack = onClose
         )
 
@@ -475,11 +476,7 @@ private fun StealthPasswordPromptView(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 ZeroNetworkShieldPill(
-                    label = if (state.isExclusiveContainer) {
-                        "专享密匣 · 仅限本应用 · 防截屏 · 禁导出"
-                    } else {
-                        "离线沙箱解密 · 零联网 · 防截屏"
-                    }
+                    label = if (state.isExclusiveContainer) s.viewerPwdShieldExclusive else s.viewerPwdShieldStandard
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -495,11 +492,7 @@ private fun StealthPasswordPromptView(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = if (state.isExclusiveContainer) {
-                        "此文件采用 Argon2id + AES-256-GCM 专享容器保护，仅限 PDF 密匣离线解密阅读，全程禁止截屏与明文导出"
-                    } else {
-                        "文档已加密，输入打开口令后在纯离线内存中解密，退出即销毁"
-                    },
+                    text = if (state.isExclusiveContainer) s.viewerPwdDescExclusive else s.viewerPwdDescStandard,
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -515,10 +508,10 @@ private fun StealthPasswordPromptView(
                     enabled = !state.isUnlocking,
                     shape = RoundedCornerShape(16.dp),
                     textStyle = if (visible) MonoCodeStyle else MaterialTheme.typography.bodyLarge,
-                    label = { Text("输入打开口令") },
+                    label = { Text(s.viewerEnterOpenPwdLabel) },
                     isError = state.wrongPassword,
                     supportingText = if (state.wrongPassword) {
-                        { Text("口令不正确，请核对大小写后重试") }
+                        { Text(s.viewerWrongPwdHint) }
                     } else null,
                     visualTransformation = if (visible) {
                         VisualTransformation.None
@@ -537,7 +530,7 @@ private fun StealthPasswordPromptView(
                         IconButton(onClick = { visible = !visible }) {
                             Icon(
                                 imageVector = if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = "显示或隐藏口令"
+                                contentDescription = null
                             )
                         }
                     }
@@ -559,7 +552,7 @@ private fun StealthPasswordPromptView(
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("正在本地解密…")
+                        Text(s.viewerDecryptingBtn)
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.LockOpen,
@@ -567,7 +560,7 @@ private fun StealthPasswordPromptView(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("本地解密阅读", style = MaterialTheme.typography.labelLarge)
+                        Text(s.viewerDecryptReadBtn, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -587,6 +580,7 @@ private fun StealthPdfReaderContent(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
+    val s = LocalSealStrings.current
     val listState = rememberLazyListState()
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -625,14 +619,13 @@ private fun StealthPdfReaderContent(
                 ) {
                     ExpressiveTopBar(
                         title = state.displayName,
-                        subtitle = when {
-                            state.isCertificateEncrypted ->
-                                "第 $currentPage / ${state.pageCount} 页 · 证书「${state.unlockedByCertLabel.orEmpty()}」免口令解密"
-                            state.isExclusiveContainer ->
-                                "第 $currentPage / ${state.pageCount} 页 · 专享密匣 · 防截屏禁导出"
-                            else ->
-                                "第 $currentPage / ${state.pageCount} 页 · 零联网防截屏沙箱"
-                        },
+                        subtitle = s.viewerTopSubtitle(
+                            page = currentPage,
+                            total = state.pageCount,
+                            isCert = state.isCertificateEncrypted,
+                            certLabel = state.unlockedByCertLabel,
+                            isExclusive = state.isExclusiveContainer
+                        ),
                         onBack = onClose,
                         actions = {
                             if (scale > 1.05f) {
@@ -642,7 +635,7 @@ private fun StealthPdfReaderContent(
                                         offset = Offset.Zero
                                     }
                                 ) {
-                                    Icon(Icons.Rounded.ZoomOutMap, contentDescription = "重置缩放")
+                                    Icon(Icons.Rounded.ZoomOutMap, contentDescription = null)
                                 }
                             }
                             if (!state.wasEncrypted) {
@@ -657,7 +650,7 @@ private fun StealthPdfReaderContent(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("加密", style = MaterialTheme.typography.labelMedium)
+                                    Text(s.viewerEncryptShortBtn, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -687,14 +680,10 @@ private fun StealthPdfReaderContent(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = when {
-                            state.isCertificateEncrypted ->
-                                "已通过本机私钥免口令解密 · 防截屏 · 退出彻底销毁"
-                            state.isExclusiveContainer ->
-                                "专享密匣受保护阅览中 · 禁止截屏与导出 · 退出彻底销毁"
-                            state.wasEncrypted ->
-                                "明文句柄已从磁盘解除链接 · 退出即彻底销毁"
-                            else ->
-                                "纯离线本地预览 · 支持双击缩放或右上角一键加密"
+                            state.isCertificateEncrypted -> s.viewerBottomCert
+                            state.isExclusiveContainer -> s.viewerBottomExclusive
+                            state.wasEncrypted -> s.viewerBottomEncrypted
+                            else -> s.viewerBottomPlain
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
@@ -788,7 +777,7 @@ private fun PdfPageCard(
             Box {
                 Image(
                     bitmap = current.asImageBitmap(),
-                    contentDescription = "第 ${pageIndex + 1} 页",
+                    contentDescription = "Page ${pageIndex + 1}",
                     contentScale = ContentScale.FillWidth,
                     modifier = Modifier.fillMaxWidth()
                 )

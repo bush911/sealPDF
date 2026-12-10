@@ -66,6 +66,7 @@ import cn.sealpdf.app.ui.components.ExpressiveSplitShareButton
 import cn.sealpdf.app.ui.components.ExpressiveTopBar
 import cn.sealpdf.app.ui.components.VerificationBadgeChip
 import cn.sealpdf.app.ui.components.formatFileSize
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.LocalSealPalette
 import cn.sealpdf.app.ui.theme.MonoCodeStyle
 import java.io.File
@@ -88,6 +89,7 @@ fun EncryptResultScreen(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
     val scrollState = rememberScrollState()
     var splitMenuExpanded by remember { mutableStateOf(false) }
 
@@ -107,8 +109,8 @@ fun EncryptResultScreen(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 ExpressiveTopBar(
-                    title = "封缄完成",
-                    subtitle = "点击左上角返回首页，或点右侧新建",
+                    title = s.resultTopTitle,
+                    subtitle = s.resultTopSub,
                     onBack = onReturnHome,
                     actions = {
                         FilledTonalButton(
@@ -122,7 +124,7 @@ fun EncryptResultScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("新加密", style = MaterialTheme.typography.labelMedium)
+                            Text(s.resultNewBtn, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 )
@@ -142,11 +144,11 @@ fun EncryptResultScreen(
                 ) {
                     ExpressiveSplitShareButton(
                         primaryLabel = when {
-                            isWeChatAvailable && isExclusive -> "发送专享密匣给微信好友"
-                            isWeChatAvailable && isCertMode -> "发送证书加密 PDF 给微信好友"
-                            isWeChatAvailable -> "发送给微信好友"
-                            isExclusive -> "分享专享密匣文件"
-                            else -> "分享加密 PDF"
+                            isWeChatAvailable && isExclusive -> s.shareWeChatExclusive
+                            isWeChatAvailable && isCertMode -> s.shareWeChatCert
+                            isWeChatAvailable -> s.shareWeChatStandard
+                            isExclusive -> s.shareGenericExclusive
+                            else -> s.shareGenericStandard
                         },
                         primaryIcon = Icons.AutoMirrored.Rounded.Send,
                         menuExpanded = splitMenuExpanded,
@@ -154,7 +156,7 @@ fun EncryptResultScreen(
                         onMenuExpandedChange = { splitMenuExpanded = it }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("另存到手机目录 (SAF)") },
+                            text = { Text(s.menuSaveSaf) },
                             leadingIcon = { Icon(Icons.Rounded.SaveAlt, contentDescription = null) },
                             onClick = {
                                 splitMenuExpanded = false
@@ -162,7 +164,7 @@ fun EncryptResultScreen(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("通过系统分享给其他应用") },
+                            text = { Text(s.menuSystemShare) },
                             leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                             onClick = {
                                 splitMenuExpanded = false
@@ -170,7 +172,7 @@ fun EncryptResultScreen(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("在离线沙箱中验看此加密文件") },
+                            text = { Text(s.menuVerifySandbox) },
                             leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
                             onClick = {
                                 splitMenuExpanded = false
@@ -179,7 +181,6 @@ fun EncryptResultScreen(
                         )
                     }
 
-                    // Direct visible quick-action row: Offline Sandbox Verify + Save Locally
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -199,7 +200,7 @@ fun EncryptResultScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "离线沙箱验看",
+                                text = s.btnVerifySandbox,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -220,7 +221,7 @@ fun EncryptResultScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "另存到手机",
+                                text = s.btnSaveToDevice,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -242,7 +243,7 @@ fun EncryptResultScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (state.hasSharedOnce) "发送完成 · 销毁临时副本并返回首页" else "销毁临时副本并返回首页",
+                            text = if (state.hasSharedOnce) s.btnBurnAfterShare else s.btnBurnAndHome,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -258,7 +259,6 @@ fun EncryptResultScreen(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero Verification Passed Card
             ExpressiveGroupCard {
                 Column(
                     modifier = Modifier
@@ -285,9 +285,9 @@ fun EncryptResultScreen(
 
                     Text(
                         text = when {
-                            isCertMode -> "证书加密完成 · 自检通过"
-                            isExclusive -> "专享密匣封缄 · 自检通过"
-                            else -> "加密完成 · 本地自检通过"
+                            isCertMode -> s.resultHeroCert
+                            isExclusive -> s.resultHeroExclusive
+                            else -> s.resultHeroStandard
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         color = cs.onSurface
@@ -311,23 +311,23 @@ fun EncryptResultScreen(
                     ) {
                         VerificationBadgeChip(
                             label = when {
-                                isCertMode -> "无私钥拒开 ✓"
-                                isExclusive -> "微信/WPS 拒开 ✓"
-                                else -> "无密拒开 ✓"
+                                isCertMode -> s.badgeNoKeyReject
+                                isExclusive -> s.badgeWeChatReject
+                                else -> s.badgeNoPwdReject
                             },
                             icon = Icons.Rounded.CheckCircle
                         )
                         VerificationBadgeChip(
                             label = when {
-                                isCertMode -> "PKCS#7 验通 ✓"
-                                isExclusive -> "GCM 防篡改验通 ✓"
-                                else -> "口令验通 ✓"
+                                isCertMode -> s.badgePkcs7Ok
+                                isExclusive -> s.badgeGcmOk
+                                else -> s.badgePwdOk
                             },
                             icon = Icons.Rounded.CheckCircle
                         )
                         if (outcome.stripMetadataEnabled) {
                             VerificationBadgeChip(
-                                label = "元数据已净空 ✓",
+                                label = s.badgeMetaClean,
                                 icon = Icons.Rounded.CleaningServices
                             )
                         }
@@ -339,7 +339,6 @@ fun EncryptResultScreen(
                 }
             }
 
-            // Credential Card: Either Password Quick-Copy OR Certificate Recipients Summary
             if (isCertMode) {
                 ExpressiveGroupCard {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -354,7 +353,7 @@ fun EncryptResultScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "已授权证书接收人（无需发送口令）",
+                                text = s.authorizedRecipientsTitle,
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -399,7 +398,7 @@ fun EncryptResultScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "打开口令",
+                                    text = s.openPasswordTitle,
                                     style = MaterialTheme.typography.titleMedium
                                 )
                             }
@@ -410,7 +409,7 @@ fun EncryptResultScreen(
                                     } else {
                                         Icons.Rounded.Visibility
                                     },
-                                    contentDescription = "显示或隐藏口令"
+                                    contentDescription = null
                                 )
                             }
                         }
@@ -441,7 +440,7 @@ fun EncryptResultScreen(
                                 FilledTonalButton(
                                     onClick = {
                                         WeChatShareHelper.copySensitivePassword(context, state.passwordUsed)
-                                        onShowMessage("口令已安全复制（系统悬浮预览已屏蔽）")
+                                        onShowMessage(s.copyPasswordToast)
                                     },
                                     shape = CircleShape
                                 ) {
@@ -451,7 +450,7 @@ fun EncryptResultScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("复制口令")
+                                    Text(s.copyPasswordBtn)
                                 }
                             }
                         }
@@ -459,31 +458,32 @@ fun EncryptResultScreen(
                 }
             }
 
-            // Summary + Security Reminder Card
             ExpressiveGroupCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "文件与净化摘要",
+                        text = s.summaryTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = buildString {
-                            append("共 ${outcome.pageCount} 页 · ${formatFileSize(outcome.outputSizeBytes)} · 耗时 ${outcome.durationMs} ms\n")
+                            append(
+                                s.resultStatsLine(
+                                    outcome.pageCount,
+                                    formatFileSize(outcome.outputSizeBytes),
+                                    outcome.durationMs
+                                )
+                            )
                             if (outcome.stripMetadataEnabled) {
-                                val s = outcome.sanitizationReport
-                                if (s.totalRemovedItems > 0) {
-                                    append("已彻底剥离 ${s.totalRemovedItems} 项隐私痕迹")
-                                    if (s.removedKeysPreview.isNotEmpty()) {
-                                        append("（含 ${s.removedKeysPreview.take(4).joinToString("、")}）")
-                                    }
-                                    append("，并已全量重写丢弃历史增量记录。")
+                                val rep = outcome.sanitizationReport
+                                if (rep.totalRemovedItems > 0) {
+                                    append(s.resultRemovedMetaText(rep.totalRemovedItems, rep.removedKeysPreview))
                                 } else {
-                                    append("原文件未检出显式元数据，已执行全量重写以清除潜在历史记录。")
+                                    append(s.summaryMetaCleanEmpty)
                                 }
                             } else {
-                                append("已按你的配置保留原有元数据。")
+                                append(s.summaryMetaKept)
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -518,7 +518,7 @@ fun EncryptResultScreen(
                         )
                         Column {
                             Text(
-                                text = "发送与打开指引",
+                                text = s.guidanceTitle,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = palette.warningFg,
                                 fontWeight = FontWeight.SemiBold
@@ -526,12 +526,9 @@ fun EncryptResultScreen(
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = when {
-                                    isCertMode ->
-                                        "此 PDF 已采用公钥证书加密，可直接发送微信无需额外传口令。接收方用 PDF 密匣（本机免口令自动匹配私钥）或 PC 端 Adobe Acrobat / Foxit（导入对应 .p12）即可直接阅读。"
-                                    isExclusive ->
-                                        "请勿把口令明文发在同一个微信聊天窗口。此 .sealpdf 文件微信与任何第三方软件均无法打开，安卓接收方点「用其他应用打开 → PDF 密匣」即可在防截屏零联网沙箱中阅读。"
-                                    else ->
-                                        "请勿把口令明文发在同一个微信聊天窗口，建议通过电话、短信或口头告知。苹果接收方可在微信直接打开或点「用其他应用打开 → 图书/文件」；安卓可用本应用离线防截屏打开。"
+                                    isCertMode -> s.guidanceCert
+                                    isExclusive -> s.guidanceExclusive
+                                    else -> s.guidanceStandard
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.warningFg

@@ -75,6 +75,7 @@ import cn.sealpdf.app.ui.components.CapsuleTileSelector
 import cn.sealpdf.app.ui.components.ExpressiveGroupCard
 import cn.sealpdf.app.ui.components.ExpressiveTopBar
 import cn.sealpdf.app.ui.components.GroupLabel
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.LocalSealPalette
 import cn.sealpdf.app.ui.theme.MonoCodeStyle
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,7 @@ fun CertificateManagerScreen(
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
 
     var activeTab by remember { mutableStateOf(CertTab.IDENTITIES) }
     var showGenerateDialog by remember { mutableStateOf(false) }
@@ -115,15 +117,21 @@ fun CertificateManagerScreen(
                 val res = withContext(Dispatchers.IO) {
                     runCatching {
                         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: error("无法读取证书文件")
+                            ?: error("Cannot read certificate file")
                         vault.importRecipientCertificate(bytes)
                     }
                 }
                 res.onSuccess { added ->
                     activeTab = CertTab.RECIPIENTS
-                    onShowMessage("已导入接收人公钥：${added.label}")
+                    onShowMessage(
+                        if (s.isChinese) "已导入接收人公钥：${added.label}"
+                        else "Imported recipient cert: ${added.label}"
+                    )
                 }.onFailure { err ->
-                    onShowMessage("导入公钥失败：${err.localizedMessage ?: "非有效 X.509 .cer/.pem 文件"}")
+                    onShowMessage(
+                        if (s.isChinese) "导入公钥失败：${err.localizedMessage ?: "非有效 X.509 文件"}"
+                        else "Import failed: ${err.localizedMessage ?: "Invalid X.509 file"}"
+                    )
                 }
             }
         }
@@ -142,7 +150,7 @@ fun CertificateManagerScreen(
                 if (bytes != null && bytes.isNotEmpty()) {
                     pendingP12Bytes = bytes
                 } else {
-                    onShowMessage("无法读取该 .p12/.pfx 文件")
+                    onShowMessage(if (s.isChinese) "无法读取该 .p12/.pfx 文件" else "Unable to read .p12/.pfx file")
                 }
             }
         }
@@ -158,8 +166,13 @@ fun CertificateManagerScreen(
                 val res = withContext(Dispatchers.IO) {
                     WeChatShareHelper.copyFileToUri(context, vault.getIdentityP12File(identity), uri)
                 }
-                res.onSuccess { onShowMessage("已导出 .p12 私钥备份（可导入电脑 Acrobat / Foxit）") }
-                    .onFailure { onShowMessage("导出失败：${it.localizedMessage ?: "无写入权限"}") }
+                res.onSuccess { onShowMessage(s.toastExportedP12) }
+                    .onFailure {
+                        onShowMessage(
+                            if (s.isChinese) "导出失败：${it.localizedMessage ?: "无写入权限"}"
+                            else "Export failed: ${it.localizedMessage ?: "Cannot write"}"
+                        )
+                    }
             }
         }
     }
@@ -175,12 +188,11 @@ fun CertificateManagerScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         ExpressiveTopBar(
-            title = "证书与密钥管理",
-            subtitle = "ISO 32000 PKCS#7 · 公钥上锁 / 私钥免口令解锁",
+            title = s.certMgrTitle,
+            subtitle = s.certMgrSubtitle,
             onBack = onBack
         )
 
-        // Concise workflow card
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = palette.cardAccentWash,
@@ -189,14 +201,14 @@ fun CertificateManagerScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(
-                    text = "免口令证书加密怎么用？",
+                    text = s.certGuideTitle,
                     style = MaterialTheme.typography.titleSmall,
                     color = cs.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "① 接收方在「我的证书」一键生成证书，把公钥 (.cer) 微信发给你；\n② 你在「好友公钥簿」导入对方 .cer，加密时选择「证书加密」并勾选对方；\n③ 发过去后无需再传文档口令，对方用 PDF 密匣（或电脑 Acrobat / Foxit 导入 .p12）即可直接打开。",
+                    text = s.certGuideBody,
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
                     lineHeight = 18.sp
@@ -204,18 +216,16 @@ fun CertificateManagerScreen(
             }
         }
 
-        // Tab Switcher
         CapsuleTileSelector(
             options = listOf(
-                Triple(CertTab.IDENTITIES, Icons.Rounded.Badge, "我的证书 (${identities.size})"),
-                Triple(CertTab.RECIPIENTS, Icons.Rounded.Key, "好友公钥簿 (${recipients.size})")
+                Triple(CertTab.IDENTITIES, Icons.Rounded.Badge, s.tabIdentitiesLabel(identities.size)),
+                Triple(CertTab.RECIPIENTS, Icons.Rounded.Key, s.tabRecipientsLabel(recipients.size))
             ),
             selected = activeTab,
             onSelected = { activeTab = it }
         )
 
         if (activeTab == CertTab.IDENTITIES) {
-            // Identity Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -230,7 +240,7 @@ fun CertificateManagerScreen(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("一键生成证书", style = MaterialTheme.typography.labelLarge)
+                    Text(s.btnGenerateCert, style = MaterialTheme.typography.labelLarge)
                 }
                 OutlinedButton(
                     onClick = {
@@ -246,18 +256,18 @@ fun CertificateManagerScreen(
                 ) {
                     Icon(Icons.Rounded.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("导入 .p12", style = MaterialTheme.typography.labelLarge)
+                    Text(s.btnImportP12, style = MaterialTheme.typography.labelLarge)
                 }
             }
 
             if (identities.isEmpty()) {
                 EmptyCertCard(
-                    title = "还没有个人私钥证书",
-                    subtitle = "点击上方「一键生成证书」即可在本地生成标准 RSA-2048 X.509 密钥对。私钥严格留在本机（禁用云备份），公钥 .cer 可放心发给好友用于给你加密 PDF。"
+                    title = s.emptyIdentitiesTitle,
+                    subtitle = s.emptyIdentitiesBody
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GroupLabel("本机私钥身份（用于打开证书加密的 PDF）")
+                    GroupLabel(s.groupLocalIdentities)
                     identities.forEach { identity ->
                         IdentityCertCard(
                             identity = identity,
@@ -277,7 +287,8 @@ fun CertificateManagerScreen(
                             },
                             onExportP12 = {
                                 pendingExportP12Identity = identity
-                                exportP12Launcher.launch("${identity.label}_私钥备份.p12")
+                                val suffix = if (s.isChinese) "_私钥备份.p12" else "_private_backup.p12"
+                                exportP12Launcher.launch("${identity.label}$suffix")
                             },
                             onDelete = { deleteIdentityTarget = identity }
                         )
@@ -285,7 +296,6 @@ fun CertificateManagerScreen(
                 }
             }
         } else {
-            // Recipient Public Cert Actions
             Button(
                 onClick = {
                     importRecipientCerLauncher.launch(
@@ -305,17 +315,17 @@ fun CertificateManagerScreen(
             ) {
                 Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(19.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("导入好友公钥证书 (.cer / .crt / .pem)", style = MaterialTheme.typography.labelLarge)
+                Text(s.btnImportRecipientCer, style = MaterialTheme.typography.labelLarge)
             }
 
             if (recipients.isEmpty()) {
                 EmptyCertCard(
-                    title = "好友公钥簿为空",
-                    subtitle = "让好友导出他们的 .cer 公钥发给你后，点上方按钮导入这里。公钥仅用于加密，可安全存放在列表中反复使用。"
+                    title = s.emptyRecipientsTitle,
+                    subtitle = s.emptyRecipientsBody
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GroupLabel("已导入接收人公钥（加密时可多选）")
+                    GroupLabel(s.groupRecipients)
                     recipients.forEach { rec ->
                         RecipientCertCard(
                             recipient = rec,
@@ -329,7 +339,6 @@ fun CertificateManagerScreen(
         Spacer(modifier = Modifier.height(12.dp))
     }
 
-    // Dialog 1: Generate New Self-Signed Identity
     if (showGenerateDialog) {
         GenerateIdentityDialog(
             onDismiss = { showGenerateDialog = false },
@@ -346,16 +355,21 @@ fun CertificateManagerScreen(
                         }
                     }
                     res.onSuccess { created ->
-                        onShowMessage("已生成个人证书「${created.label}」，现在可把 .cer 公钥发给好友")
+                        onShowMessage(
+                            if (s.isChinese) "已生成个人证书「${created.label}」，现在可把 .cer 公钥发给好友"
+                            else "Generated certificate \"${created.label}\" — share its .cer file with contacts"
+                        )
                     }.onFailure { err ->
-                        onShowMessage("生成证书失败：${err.localizedMessage ?: "未知错误"}")
+                        onShowMessage(
+                            if (s.isChinese) "生成证书失败：${err.localizedMessage ?: "未知错误"}"
+                            else "Generation failed: ${err.localizedMessage ?: "Unknown error"}"
+                        )
                     }
                 }
             }
         )
     }
 
-    // Dialog 2: Import Existing .p12/.pfx Password Prompt
     val p12Bytes = pendingP12Bytes
     if (p12Bytes != null) {
         ImportP12PasswordDialog(
@@ -375,61 +389,63 @@ fun CertificateManagerScreen(
                     res.onSuccess { imported ->
                         pendingP12Bytes = null
                         activeTab = CertTab.IDENTITIES
-                        onShowMessage("已导入私钥身份：${imported.label}")
+                        onShowMessage(
+                            if (s.isChinese) "已导入私钥身份：${imported.label}"
+                            else "Imported private identity: ${imported.label}"
+                        )
                     }.onFailure { err ->
-                        onShowMessage("导入 .p12 失败：密码错误或文件损坏（${err.localizedMessage ?: ""}）")
+                        onShowMessage(
+                            if (s.isChinese) "导入 .p12 失败：密码错误或文件损坏（${err.localizedMessage ?: ""}）"
+                            else "Import failed: wrong passphrase or invalid .p12 (${err.localizedMessage ?: ""})"
+                        )
                     }
                 }
             }
         )
     }
 
-    // Confirm Delete Identity
     deleteIdentityTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteIdentityTarget = null },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("删除我的私钥证书？") },
-            text = {
-                Text("删除「${target.label}」后，如果你没有导出过 .p12 备份，今后将无法打开用此证书加密过的 PDF 文档。确定删除吗？")
-            },
+            title = { Text(s.dialogDeleteIdTitle) },
+            text = { Text(s.dialogDeleteIdBody(target.label)) },
             confirmButton = {
                 Button(
                     onClick = {
                         vault.deleteIdentity(target.id)
                         deleteIdentityTarget = null
-                        onShowMessage("已安全删除私钥证书")
+                        onShowMessage(s.toastDeletedId)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = cs.error, contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("确认删除") }
+                ) { Text(s.delete) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteIdentityTarget = null }) { Text("取消") }
+                TextButton(onClick = { deleteIdentityTarget = null }) { Text(s.cancel) }
             }
         )
     }
 
-    // Confirm Delete Recipient
     deleteRecipientTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteRecipientTarget = null },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("移除好友公钥？") },
-            text = { Text("确定从公钥簿中移除「${target.label}」吗？") },
+            title = { Text(s.dialogDeleteRecTitle) },
+            text = { Text(s.dialogDeleteRecBody(target.label)) },
             confirmButton = {
                 Button(
                     onClick = {
                         vault.deleteRecipient(target.id)
                         deleteRecipientTarget = null
-                        onShowMessage("已移除接收人公钥")
+                        onShowMessage(s.toastRemovedRec)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = cs.error, contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("移除") }
+                ) { Text(s.remove) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteRecipientTarget = null }) { Text("取消") }
+                TextButton(onClick = { deleteRecipientTarget = null }) { Text(s.cancel) }
             }
         )
     }
@@ -444,6 +460,7 @@ private fun IdentityCertCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
     val expireStr = remember(identity.notAfterMillis) {
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(identity.notAfterMillis))
     }
@@ -477,7 +494,7 @@ private fun IdentityCertCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "RSA-${identity.keyBitLength} · 有效期至 $expireStr",
+                        text = s.certValidUntil(identity.keyBitLength, expireStr),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant
                     )
@@ -485,7 +502,7 @@ private fun IdentityCertCard(
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "删除",
+                        contentDescription = s.delete,
                         tint = cs.onSurfaceVariant
                     )
                 }
@@ -502,7 +519,7 @@ private fun IdentityCertCard(
                     color = if (identity.autoUnlockEnabled) palette.successBg else palette.warningBg
                 ) {
                     Text(
-                        text = if (identity.autoUnlockEnabled) "本机免口令自动匹配 ✓" else "解密需输私钥密码",
+                        text = if (identity.autoUnlockEnabled) s.autoUnlockBadge else s.manualPwdBadge,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (identity.autoUnlockEnabled) palette.successFg else palette.warningFg,
                         fontWeight = FontWeight.SemiBold,
@@ -510,7 +527,7 @@ private fun IdentityCertCard(
                     )
                 }
                 Text(
-                    text = "指纹 ${identity.sha256Fingerprint.take(17)}…",
+                    text = "FP ${identity.sha256Fingerprint.take(14)}…",
                     style = MaterialTheme.typography.labelSmall,
                     color = cs.onSurfaceVariant
                 )
@@ -534,7 +551,7 @@ private fun IdentityCertCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("发公钥 .cer", style = MaterialTheme.typography.labelMedium)
+                    Text(s.btnShareCer, style = MaterialTheme.typography.labelMedium)
                 }
                 OutlinedButton(
                     onClick = onExportP12,
@@ -548,7 +565,7 @@ private fun IdentityCertCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("导出 .p12", style = MaterialTheme.typography.labelMedium)
+                    Text(s.btnExportP12, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -562,6 +579,7 @@ private fun RecipientCertCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
     val expireStr = remember(recipient.notAfterMillis) {
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(recipient.notAfterMillis))
     }
@@ -596,7 +614,7 @@ private fun RecipientCertCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "RSA-${recipient.keyBitLength} · 有效期至 $expireStr",
+                    text = s.certValidUntil(recipient.keyBitLength, expireStr),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
@@ -609,7 +627,7 @@ private fun RecipientCertCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "移除",
+                    contentDescription = s.remove,
                     tint = cs.onSurfaceVariant
                 )
             }
@@ -626,10 +644,7 @@ private fun EmptyCertCard(title: String, subtitle: String) {
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = subtitle,
@@ -645,6 +660,7 @@ private fun GenerateIdentityDialog(
     onDismiss: () -> Unit,
     onConfirm: (displayName: String, pkcs12Password: String, autoUnlock: Boolean) -> Unit
 ) {
+    val s = LocalSealStrings.current
     var displayName by remember { mutableStateOf("") }
     var p12Password by remember { mutableStateOf("") }
     var showPwd by remember { mutableStateOf(false) }
@@ -653,14 +669,14 @@ private fun GenerateIdentityDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("一键生成个人 X.509 证书") },
+        title = { Text(s.dialogGenTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { displayName = it },
-                    label = { Text("证书名称（如你的名字/设备名）") },
-                    placeholder = { Text("例如：我的安卓手机") },
+                    label = { Text(s.dialogGenNameLabel) },
+                    placeholder = { Text(s.dialogGenNameHint) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -668,8 +684,8 @@ private fun GenerateIdentityDialog(
                 OutlinedTextField(
                     value = p12Password,
                     onValueChange = { p12Password = it },
-                    label = { Text("私钥备份保护密码（用于导出 .p12）") },
-                    placeholder = { Text("至少 4 位，导入电脑 Acrobat 时使用") },
+                    label = { Text(s.dialogGenPwdLabel) },
+                    placeholder = { Text(s.dialogGenPwdHint) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     textStyle = if (showPwd) MonoCodeStyle else MaterialTheme.typography.bodyLarge,
@@ -694,9 +710,9 @@ private fun GenerateIdentityDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text("本机免口令自动匹配解锁", style = MaterialTheme.typography.titleSmall)
+                        Text(s.dialogAutoUnlockTitle, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "通过 AndroidKeyStore 托管密码，打开证书加密 PDF 无需再输密码",
+                            s.dialogAutoUnlockSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -710,10 +726,10 @@ private fun GenerateIdentityDialog(
                 onClick = { onConfirm(displayName.trim(), p12Password, autoUnlock) },
                 enabled = displayName.isNotBlank() && p12Password.length >= 4,
                 shape = RoundedCornerShape(12.dp)
-            ) { Text("立即生成") }
+            ) { Text(s.dialogGenConfirm) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -723,6 +739,7 @@ private fun ImportP12PasswordDialog(
     onDismiss: () -> Unit,
     onConfirm: (label: String, password: String, autoUnlock: Boolean) -> Unit
 ) {
+    val s = LocalSealStrings.current
     var label by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPwd by remember { mutableStateOf(false) }
@@ -731,13 +748,13 @@ private fun ImportP12PasswordDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("导入 .p12 / .pfx 私钥证书") },
+        title = { Text(s.dialogImportP12Title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("自定义备注名（可选）") },
+                    label = { Text(s.dialogImportLabelOptional) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -745,7 +762,7 @@ private fun ImportP12PasswordDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("请输入此 .p12 证书保护密码") },
+                    label = { Text(s.dialogImportPwdLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = if (showPwd) VisualTransformation.None else PasswordVisualTransformation(),
@@ -769,9 +786,9 @@ private fun ImportP12PasswordDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text("允许本机免口令自动解密", style = MaterialTheme.typography.titleSmall)
+                        Text(s.dialogImportAutoTitle, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "本机硬件 Keystore 托管密码，后续收到证书加密 PDF 直接打开",
+                            s.dialogImportAutoSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -784,10 +801,10 @@ private fun ImportP12PasswordDialog(
             Button(
                 onClick = { onConfirm(label, password, autoUnlock) },
                 shape = RoundedCornerShape(12.dp)
-            ) { Text("验证并导入") }
+            ) { Text(s.dialogImportConfirm) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }

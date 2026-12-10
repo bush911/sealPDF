@@ -42,7 +42,7 @@ Acrobat 弹窗问的不是“文档打开口令”，而是你自己给 `.p12` �
 ### Q6：如何自己验证 SealPDF 安装包真的“零网络权限”？
 下载或自行编译 APK 后，使用 Android SDK 自带的 `aapt2` 检查：
 ```bash
-aapt2 dump permissions SealPDF-v1.1.2-release.apk
+aapt2 dump permissions SealPDF-v1.2.0-release.apk
 ```
 你会看到**没有任何 `INTERNET`、`ACCESS_NETWORK_STATE` 或外部存储权限**；你也可以在手机「系统设置 → 应用管理 → PDF 密匣 → 权限」中直接核验。仓库中也附带了 GitHub Actions 权限门禁模板（[docs/github-actions-ci.yml](github-actions-ci.yml)），复制到 `.github/workflows/ci.yml` 即可在每次代码提交时自动执行单元测试与零权限审计。
 

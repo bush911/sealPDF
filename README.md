@@ -4,7 +4,8 @@
 
 **零联网权限 · 纯本地加密 · 深度元数据净化 · 跨端安全传阅**
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-059669.svg)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-059669.svg)](LICENSE)
+[![Android CI](https://github.com/bush911/sealPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/bush911/sealPDF/actions/workflows/ci.yml)
 [![Platform: Android 8.0+](https://img.shields.io/badge/Android-8.0%2B_(API_26%2B)-059669.svg)](#)
 [![Zero Network](https://img.shields.io/badge/Network_Permission-ZERO-15803D.svg)](SECURITY.md)
 [![Material 3 Expressive](https://img.shields.io/badge/UI-Material_3_Expressive-2563EB.svg)](#)
@@ -35,7 +36,7 @@
 * 🛡️ **安卓强制专享密匣（`.sealpdf` 可选模式）**：采用 **Argon2id（32 MiB）+ 分块 AES-256-GCM** 认证封装，微信内置、WPS、Acrobat 与浏览器均无法识别打开，强制仅限安卓端 PDF 密匣零联网防截屏阅览且禁止导出明文。
 * 🧹 **深度隐私元数据体检与彻底剥离**：导入即扫描展示检出的全部敏感字段，加密时全量清空 `/Info`（含自定义字段）、Catalog/页面/内嵌图片 XMP 流、`/PieceInfo`、页面缩略图，并通过**非增量全量重写**丢弃历史编辑痕迹；支持输出文件名随机脱敏（如 `DOC_20261209_A7F2.pdf`）。
 * 👁️ **隐身零联网防截屏离线阅读器**：收到加密 PDF、证书加密 PDF 或 `.sealpdf` 专享文件时，点「用其他应用打开 → PDF 密匣」即可在强制 `FLAG_SECURE` 防截屏沙箱中离线阅读，采用 **Unlink-While-Open** 机制不在磁盘留下明文路径，退出即彻底销毁。
-* 🎨 **Material 3 Expressive 原生界面**：支持跟随系统 / 浅色 / 深色模式、Android 12+ 动态取色及 6 套精选主题配色，流畅跟手。
+* 🎨 **Material 3 Expressive 原生界面 & 中英双语**：支持跟随系统 / 浅色 / 深色模式、Android 12+ 动态取色及 6 套精选主题配色，支持应用内即时切换 **跟随系统 / 简体中文 / English**。
 
 ---
 
@@ -114,7 +115,7 @@ SealPDF 在加密前会逐层扫描并清除以上全部位置，并通过**全�
 
 ### 独立核验安装包零网络权限
 ```bash
-aapt2 dump permissions SealPDF-v1.1.2-release.apk
+aapt2 dump permissions SealPDF-v1.2.0-release.apk
 ```
 确认输出中不含 `INTERNET`、`ACCESS_NETWORK_STATE` 或任何外部存储权限。
 
@@ -125,7 +126,7 @@ aapt2 dump permissions SealPDF-v1.1.2-release.apk
 环境要求：JDK 17+（推荐 Temurin 21）、Android SDK（API 35）。
 
 ```bash
-# 运行全部 18 项单元测试（加密、元数据净空、PKCS#7 证书、Argon2id/GCM 防篡改、零权限审计）
+# 运行全部 20 项单元测试（加密、元数据净空、PKCS#7 证书、Argon2id/GCM 防篡改、双语与零权限审计）
 ./gradlew testDebugUnitTest
 
 # 编译 Debug APK
@@ -141,7 +142,7 @@ Windows PowerShell 也可直接运行 `./scripts/build_apk.ps1`。
 
 ## 开源协议与致谢
 
-本项目基于 [Apache License 2.0](LICENSE) 协议开源。感谢以下项目与伙伴：
+本项目基于 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 协议开源。感谢以下项目与伙伴：
 * **Google Gemini** — 架构设计、密码学审查与全流程辅助开发
 * [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0)
 * [Bouncy Castle](https://www.bouncycastle.org/) (MIT)

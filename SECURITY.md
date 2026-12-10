@@ -10,7 +10,7 @@ SealPDF（PDF 密匣）在操作系统层面坚持**最小权限原则**：
 你可以通过 Android SDK 自带的 `aapt2` 随时对任何发布的 APK 执行独立审计：
 
 ```bash
-aapt2 dump permissions SealPDF-v1.1.2-release.apk
+aapt2 dump permissions SealPDF-v1.2.0-release.apk
 ```
 
 正常输出应**仅**包含 AndroidX 内部隔离声明 `cn.sealpdf.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，绝不出现任何网络或存储权限。

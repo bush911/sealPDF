@@ -4,7 +4,8 @@
 
 **Zero-Network · Local PDF Encryption · Deep Metadata Sanitization · Secure Offline Viewing**
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-059669.svg)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-059669.svg)](LICENSE)
+[![Android CI](https://github.com/bush911/sealPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/bush911/sealPDF/actions/workflows/ci.yml)
 [![Platform: Android 8.0+](https://img.shields.io/badge/Android-8.0%2B_(API_26%2B)-059669.svg)](#)
 [![Zero Network](https://img.shields.io/badge/Network_Permission-ZERO-15803D.svg)](SECURITY.md)
 [![Material 3 Expressive](https://img.shields.io/badge/UI-Material_3_Expressive-2563EB.svg)](#)
@@ -35,7 +36,7 @@ Sharing sensitive PDFs (contracts, medical reports, ID scans, financial statemen
 * 🛡️ **Android Exclusive Vault Format (`.sealpdf`, Optional)**: Streaming **Argon2id (32 MiB) + chunked AES-256-GCM** authenticated container (`SEALPDF1` header + AAD tamper protection). Unreadable by WeChat, WPS, Acrobat, or browsers — enforces Android SealPDF-only offline `FLAG_SECURE` anti-screenshot viewing with no plaintext export.
 * 🧹 **Deep Metadata Audit & Sanitization**: Inspects and thoroughly strips `/Info` (standard + custom keys), Catalog/Page/XObject XMP streams, `/PieceInfo`, page `/Thumb` thumbnails, and discards incremental revision history via full non-incremental rewrite. Includes optional randomized filename obfuscation (`DOC_YYYYMMDD_XXXX.pdf`).
 * 👁️ **Stealth Anti-Screenshot Offline Viewer**: Enforces `FLAG_SECURE` and uses Linux **Unlink-While-Open** descriptors with Android's native `PdfRenderer`, leaving zero plaintext file paths on disk while reading.
-* 🎨 **Material 3 Expressive Design**: System / Light / Dark mode, Android 12+ Dynamic Color, and 6 curated accent themes.
+* 🎨 **Material 3 Expressive & Bilingual UI**: System / Light / Dark mode, Android 12+ Dynamic Color, 6 curated accent themes, and instant in-app **System / 简体中文 / English** language switching.
 
 ---
 
@@ -54,7 +55,7 @@ Sharing sensitive PDFs (contracts, medical reports, ID scans, financial statemen
 ## Verify Zero Network Permissions Yourself
 
 ```bash
-aapt2 dump permissions SealPDF-v1.1.2-release.apk
+aapt2 dump permissions SealPDF-v1.2.0-release.apk
 ```
 
 See [SECURITY.md](SECURITY.md) for the complete cryptographic specification and honest threat model.
@@ -74,7 +75,7 @@ Requirements: JDK 17+ (Temurin 21 recommended), Android SDK (API 35).
 
 ## License & Acknowledgments
 
-Licensed under the [Apache License 2.0](LICENSE). Special thanks to:
+Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). Special thanks to:
 * **Google Gemini** — Architecture design, cryptographic review, and end-to-end development assistance
 * [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0)
 * [Bouncy Castle](https://www.bouncycastle.org/) (MIT)

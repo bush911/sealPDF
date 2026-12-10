@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cn.sealpdf.app.core.pdf.MetadataEntry
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +37,7 @@ fun MetadataReportSheet(
     willStrip: Boolean,
     onDismiss: () -> Unit
 ) {
+    val s = LocalSealStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -70,15 +72,11 @@ fun MetadataReportSheet(
                 }
                 Column {
                     Text(
-                        text = if (entries.isEmpty()) "未检出显式元数据" else "检出 ${entries.size} 项隐私元数据",
+                        text = if (entries.isEmpty()) s.metaSheetCleanTitle else s.metaSheetFoundTitle(entries.size),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = if (willStrip) {
-                            "加密时将全量清除并重写文件，同时丢弃历史增量编辑记录"
-                        } else {
-                            "当前未开启元数据剥离，建议开启以防泄露作者与软件痕迹"
-                        },
+                        text = if (willStrip) s.metaSheetWillStripSub else s.metaSheetKeepSub,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -93,7 +91,7 @@ fun MetadataReportSheet(
                     color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     Text(
-                        text = "原文档未发现作者、软件工具、XMP 或私有 PieceInfo 字段。启用「深度剥离」后，保存时仍会执行全量重写以消除隐藏的历史增量数据。",
+                        text = s.metaSheetCleanBody,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -121,7 +119,7 @@ fun MetadataReportSheet(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = item.category.label,
+                                    text = s.metadataCategoryLabel(item.category),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold

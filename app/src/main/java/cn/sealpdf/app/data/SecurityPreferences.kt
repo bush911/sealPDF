@@ -12,19 +12,26 @@ enum class ThemeMode(val key: String) {
     DARK("dark")
 }
 
-enum class ThemeColor(val key: String, val label: String) {
-    DYNAMIC("dynamic", "动态取色"),
-    EMERALD("emerald", "翡翠绿"),
-    BLUE("blue", "科技蓝"),
-    VIOLET("violet", "极光紫"),
-    ROSE("rose", "玫瑰红"),
-    AMBER("amber", "琥珀金"),
-    SLATE("slate", "静谧灰")
+enum class AppLanguage(val key: String) {
+    SYSTEM("system"),
+    ZH("zh"),
+    EN("en")
+}
+
+enum class ThemeColor(val key: String, val labelZh: String, val labelEn: String) {
+    DYNAMIC("dynamic", "动态取色", "Dynamic"),
+    EMERALD("emerald", "翡翠绿", "Emerald"),
+    BLUE("blue", "科技蓝", "Blue"),
+    VIOLET("violet", "极光紫", "Violet"),
+    ROSE("rose", "玫瑰红", "Rose"),
+    AMBER("amber", "琥珀金", "Amber"),
+    SLATE("slate", "静谧灰", "Slate")
 }
 
 data class SecuritySettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themeColor: ThemeColor = ThemeColor.EMERALD,
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val defaultAlgorithm: EncryptionAlgorithm = EncryptionAlgorithm.AES_256,
     val flagSecureEnabled: Boolean = true,
     val stripMetadataByDefault: Boolean = true,
@@ -49,6 +56,9 @@ class SecurityPreferences(context: Context) {
         val themeColorName = prefs.getString(KEY_THEME_COLOR, ThemeColor.EMERALD.name)
         val themeColor = runCatching { ThemeColor.valueOf(themeColorName!!) }.getOrDefault(ThemeColor.EMERALD)
 
+        val langName = prefs.getString(KEY_LANGUAGE, AppLanguage.SYSTEM.name)
+        val language = runCatching { AppLanguage.valueOf(langName!!) }.getOrDefault(AppLanguage.SYSTEM)
+
         val algoName = prefs.getString(KEY_ALGORITHM, EncryptionAlgorithm.AES_256.name)
         val algo = runCatching {
             EncryptionAlgorithm.valueOf(algoName ?: EncryptionAlgorithm.AES_256.name)
@@ -57,6 +67,7 @@ class SecurityPreferences(context: Context) {
         return SecuritySettings(
             themeMode = themeMode,
             themeColor = themeColor,
+            language = language,
             defaultAlgorithm = algo,
             flagSecureEnabled = prefs.getBoolean(KEY_FLAG_SECURE, true),
             stripMetadataByDefault = prefs.getBoolean(KEY_STRIP_METADATA, true),
@@ -71,6 +82,7 @@ class SecurityPreferences(context: Context) {
         prefs.edit()
             .putString(KEY_THEME_MODE, next.themeMode.name)
             .putString(KEY_THEME_COLOR, next.themeColor.name)
+            .putString(KEY_LANGUAGE, next.language.name)
             .putString(KEY_ALGORITHM, next.defaultAlgorithm.name)
             .putBoolean(KEY_FLAG_SECURE, next.flagSecureEnabled)
             .putBoolean(KEY_STRIP_METADATA, next.stripMetadataByDefault)
@@ -83,6 +95,7 @@ class SecurityPreferences(context: Context) {
         private const val PREF_NAME = "sealpdf_security_prefs"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_THEME_COLOR = "theme_color"
+        private const val KEY_LANGUAGE = "app_language"
         private const val KEY_ALGORITHM = "default_algorithm"
         private const val KEY_FLAG_SECURE = "flag_secure"
         private const val KEY_STRIP_METADATA = "strip_metadata_default"

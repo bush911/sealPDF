@@ -95,6 +95,7 @@ import cn.sealpdf.app.ui.components.ExpressiveTopBar
 import cn.sealpdf.app.ui.components.MetadataReportSheet
 import cn.sealpdf.app.ui.components.PasswordStrengthBar
 import cn.sealpdf.app.ui.components.formatFileSize
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.LocalSealPalette
 import cn.sealpdf.app.ui.theme.MonoCodeStyle
 
@@ -126,6 +127,7 @@ fun ConfigureEncryptScreen(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
     val scrollState = rememberScrollState()
     var showMetadataSheet by remember { mutableStateOf(false) }
 
@@ -172,8 +174,8 @@ fun ConfigureEncryptScreen(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 ExpressiveTopBar(
-                    title = "配置本地加密",
-                    subtitle = "纯离线处理 · 口令 / X.509 证书 / 专享密匣",
+                    title = s.configureTitle,
+                    subtitle = s.configureSubtitle,
                     onBack = onBack
                 )
             }
@@ -214,15 +216,15 @@ fun ConfigureEncryptScreen(
                         Text(
                             text = when {
                                 state.credentialMode == ProtectionCredentialMode.CERTIFICATE ->
-                                    "使用 $totalSelectedCerts 张证书加密并净化"
+                                    s.btnEncryptWithCerts(totalSelectedCerts)
                                 state.outputMode == OutputFormatMode.SEALPDF_EXCLUSIVE && state.stripMetadata ->
-                                    "封缄为专享密匣并净化元数据"
+                                    s.btnSealExclusiveAndStrip
                                 state.outputMode == OutputFormatMode.SEALPDF_EXCLUSIVE ->
-                                    "封缄为安卓专享密匣 (.sealpdf)"
+                                    s.btnSealExclusive
                                 state.stripMetadata ->
-                                    "本地加密并净化元数据"
+                                    s.btnEncryptAndStrip
                                 else ->
-                                    "开始本地加密"
+                                    s.btnEncryptOnly
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -239,7 +241,7 @@ fun ConfigureEncryptScreen(
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section 1: File Summary & Metadata Sanitizer (BioUnlock crisp grouped card)
+            // Section 1: File Summary & Metadata Sanitizer
             ExpressiveGroupCard {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -268,12 +270,12 @@ fun ConfigureEncryptScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = buildString {
-                                append("${state.report.pageCount} 页")
-                                append(" · ${formatFileSize(state.report.fileSizeBytes)}")
-                                append(" · PDF ${state.report.pdfVersion}")
-                                if (state.report.wasAlreadyEncrypted) append(" · 已解锁重加密")
-                            },
+                            text = s.fileMetaLine(
+                                pages = state.report.pageCount,
+                                sizeStr = formatFileSize(state.report.fileSizeBytes),
+                                version = state.report.pdfVersion,
+                                wasEncrypted = state.report.wasAlreadyEncrypted
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant
                         )
@@ -301,14 +303,14 @@ fun ConfigureEncryptScreen(
                             )
                             Column {
                                 Text(
-                                    text = "深度剥离隐私元数据",
+                                    text = s.metadataStripTitle,
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
                                     text = if (state.report.hasSensitiveMetadata) {
-                                        "检出 ${state.report.metadataEntries.size} 项作者/软件/XMP 痕迹"
+                                        s.detectedMetadataSub(state.report.metadataEntries.size)
                                     } else {
-                                        "全量重写并清除隐藏历史痕迹"
+                                        s.metadataStripCleanSub
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (state.report.hasSensitiveMetadata) {
@@ -334,9 +336,9 @@ fun ConfigureEncryptScreen(
                         label = {
                             Text(
                                 text = if (state.report.hasSensitiveMetadata) {
-                                    "查看检出的 ${state.report.metadataEntries.size} 项元数据详情"
+                                    s.detectedMetadataBtn(state.report.metadataEntries.size)
                                 } else {
-                                    "查看元数据体检详情"
+                                    s.metadataInspectBtnClean
                                 }
                             )
                         },
@@ -345,13 +347,13 @@ fun ConfigureEncryptScreen(
                 }
             }
 
-            // Section 2: Credential Mode Switch (Password vs X.509 Certificate Route 1)
+            // Section 2: Credential Mode Switch (Password vs X.509 Certificate)
             ExpressiveGroupCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     CapsuleTileSelector(
                         options = listOf(
-                            Triple(ProtectionCredentialMode.PASSWORD, Icons.Rounded.Key, "口令加密"),
-                            Triple(ProtectionCredentialMode.CERTIFICATE, Icons.Rounded.Badge, "证书加密 (X.509)")
+                            Triple(ProtectionCredentialMode.PASSWORD, Icons.Rounded.Key, s.tabPassword),
+                            Triple(ProtectionCredentialMode.CERTIFICATE, Icons.Rounded.Badge, s.tabCertificate)
                         ),
                         selected = state.credentialMode,
                         onSelected = onCredentialModeChange
@@ -360,14 +362,13 @@ fun ConfigureEncryptScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (state.credentialMode == ProtectionCredentialMode.PASSWORD) {
-                        // Password Configuration
                         Text(
-                            text = "设置打开口令",
+                            text = s.setPasswordTitle,
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "朋友收到文件后，需输入此口令才能在本地解密阅读",
+                            text = s.setPasswordSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant
                         )
@@ -380,8 +381,8 @@ fun ConfigureEncryptScreen(
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
                             textStyle = if (state.passwordVisible) MonoCodeStyle else MaterialTheme.typography.bodyLarge,
-                            label = { Text("打开口令（User Password）") },
-                            placeholder = { Text("输入口令或点击下方一键生成") },
+                            label = { Text(s.passwordFieldLabel) },
+                            placeholder = { Text(s.passwordFieldPlaceholder) },
                             isError = state.errorMessage != null,
                             supportingText = state.errorMessage?.let { err -> { Text(err) } },
                             visualTransformation = if (state.passwordVisible) {
@@ -399,12 +400,12 @@ fun ConfigureEncryptScreen(
                                         IconButton(
                                             onClick = {
                                                 WeChatShareHelper.copySensitivePassword(context, state.password)
-                                                onShowMessage("口令已安全复制（已标记敏感内容）")
+                                                onShowMessage(s.passwordCopiedToast)
                                             }
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.ContentCopy,
-                                                contentDescription = "复制口令",
+                                                contentDescription = s.copyPasswordBtn,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -416,7 +417,7 @@ fun ConfigureEncryptScreen(
                                             } else {
                                                 Icons.Rounded.Visibility
                                             },
-                                            contentDescription = "切换口令显示"
+                                            contentDescription = null
                                         )
                                     }
                                 }
@@ -428,7 +429,7 @@ fun ConfigureEncryptScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "离线随机生成强口令",
+                            text = s.randomPasswordTitle,
                             style = MaterialTheme.typography.labelMedium,
                             color = cs.onSurfaceVariant
                         )
@@ -449,13 +450,12 @@ fun ConfigureEncryptScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                     },
-                                    label = { Text(preset.title) },
+                                    label = { Text(s.presetLabel(preset)) },
                                     shape = CircleShape
                                 )
                             }
                         }
                     } else {
-                        // Certificate Configuration (Route 1: ISO 32000 PKCS#7)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = palette.warningBg,
@@ -463,14 +463,14 @@ fun ConfigureEncryptScreen(
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = "ISO 32000 PKCS#7 公钥证书加密 · 免传文档口令",
+                                    text = s.certModeBannerTitle,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = palette.warningFg,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "接收方通过对应私钥 (.p12) 直接解锁，支持本机 PDF 密匣免口令离线打开及 PC 端 Adobe Acrobat / Foxit 互通。\n⚠️ 苹果自带预览与 PC 浏览器暂不支持证书加密 PDF。",
+                                    text = s.certModeBannerBody,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = palette.warningFg
                                 )
@@ -494,9 +494,11 @@ fun ConfigureEncryptScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "选择授权接收人证书（可多选）",
-                                style = MaterialTheme.typography.titleSmall
+                                text = s.selectRecipientsTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             FilledTonalButton(
                                 onClick = onOpenCertificateManager,
                                 shape = CircleShape
@@ -507,7 +509,7 @@ fun ConfigureEncryptScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("管理 / 导入", style = MaterialTheme.typography.labelMedium)
+                                Text(s.manageImportBtn, style = MaterialTheme.typography.labelMedium)
                             }
                         }
 
@@ -520,7 +522,7 @@ fun ConfigureEncryptScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "尚未导入好友公钥 (.cer) 或生成个人证书。请点右上角「管理 / 导入」一键生成或导入好友公钥证书。",
+                                    text = s.emptyCertsHint,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant,
                                     modifier = Modifier.padding(14.dp)
@@ -529,7 +531,7 @@ fun ConfigureEncryptScreen(
                         } else {
                             if (recipients.isNotEmpty()) {
                                 Text(
-                                    text = "好友公钥簿",
+                                    text = s.recipientBookLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = cs.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = 4.dp)
@@ -538,7 +540,7 @@ fun ConfigureEncryptScreen(
                                     val checked = rec.id in state.selectedRecipientIds
                                     CertSelectableRow(
                                         title = rec.label,
-                                        subtitle = "公钥指纹 ${rec.sha256Fingerprint.take(17)}…",
+                                        subtitle = "${s.publicKeyFingerprintPrefix}${rec.sha256Fingerprint.take(17)}…",
                                         checked = checked,
                                         onToggle = { onToggleRecipient(rec.id) }
                                     )
@@ -548,7 +550,7 @@ fun ConfigureEncryptScreen(
                             if (identities.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "我的证书（勾选后允许你自己在本机打开并执行解密自检）",
+                                    text = s.myCertsLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = cs.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = 4.dp)
@@ -556,11 +558,11 @@ fun ConfigureEncryptScreen(
                                 identities.forEach { selfId ->
                                     val checked = selfId.id in state.selectedSelfIdentityIds
                                     CertSelectableRow(
-                                        title = "${selfId.label}（我）",
+                                        title = "${selfId.label}${s.selfCertSuffix}",
                                         subtitle = if (selfId.autoUnlockEnabled) {
-                                            "本机免口令自动解密 · ${selfId.sha256Fingerprint.take(14)}…"
+                                            "${s.selfCertAutoUnlockPrefix}${selfId.sha256Fingerprint.take(14)}…"
                                         } else {
-                                            "私钥指纹 ${selfId.sha256Fingerprint.take(17)}…"
+                                            "${s.privateKeyFingerprintPrefix}${selfId.sha256Fingerprint.take(17)}…"
                                         },
                                         checked = checked,
                                         onToggle = { onToggleSelfIdentity(selfId.id) }
@@ -582,8 +584,9 @@ fun ConfigureEncryptScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "输出格式与加密标准",
-                                style = MaterialTheme.typography.titleMedium
+                                text = s.outputModeSectionTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
                             )
                             Surface(
                                 shape = CircleShape,
@@ -594,7 +597,7 @@ fun ConfigureEncryptScreen(
                                 }
                             ) {
                                 Text(
-                                    text = state.outputMode.badge,
+                                    text = s.outputModeBadge(state.outputMode),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (state.outputMode == OutputFormatMode.SEALPDF_EXCLUSIVE) {
                                         palette.warningFg
@@ -639,7 +642,7 @@ fun ConfigureEncryptScreen(
                                         Spacer(modifier = Modifier.width(5.dp))
                                     }
                                     Text(
-                                        text = mode.shortLabel,
+                                        text = s.outputModeShort(mode),
                                         style = MaterialTheme.typography.labelLarge,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -652,7 +655,7 @@ fun ConfigureEncryptScreen(
 
                         if (state.outputMode == OutputFormatMode.STANDARD_PDF) {
                             Text(
-                                text = state.outputMode.description,
+                                text = s.outputModeDesc(state.outputMode),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
                             )
@@ -669,14 +672,14 @@ fun ConfigureEncryptScreen(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = "Argon2id + AES-256-GCM 强制专享密匣",
+                                        text = s.exclusiveBannerTitle,
                                         style = MaterialTheme.typography.labelLarge,
                                         color = palette.warningFg,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "微信内置、WPS、Acrobat 与浏览器均无法打开此文件，强制仅限安卓端「PDF 密匣」零联网防截屏阅读，且禁止导出明文。\n⚠️ 发给 iPhone 好友请切回「通用加密 PDF」。",
+                                        text = s.exclusiveBannerBody,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = palette.warningFg
                                     )
@@ -685,7 +688,7 @@ fun ConfigureEncryptScreen(
                         }
                     } else {
                         Text(
-                            text = "PKCS#7 证书加密算法强度",
+                            text = s.certAlgoSectionTitle,
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -720,11 +723,11 @@ fun ConfigureEncryptScreen(
                             )
                             Column {
                                 Text(
-                                    text = "高级隐私与权限",
+                                    text = s.advancedTitle,
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "输出名预览：$previewOutputFilename",
+                                    text = "${s.outputPreviewPrefix}$previewOutputFilename",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant,
                                     maxLines = 1,
@@ -738,7 +741,7 @@ fun ConfigureEncryptScreen(
                             } else {
                                 Icons.Rounded.ExpandMore
                             },
-                            contentDescription = "展开或收起",
+                            contentDescription = null,
                             tint = cs.onSurfaceVariant
                         )
                     }
@@ -753,8 +756,8 @@ fun ConfigureEncryptScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToggleSettingLine(
-                                title = "输出文件名随机脱敏",
-                                subtitle = "防止文件名本身在微信聊天记录中泄露敏感主题",
+                                title = s.obfuscateNameTitle,
+                                subtitle = s.obfuscateNameSub,
                                 checked = state.obfuscateFilename,
                                 onCheckedChange = onObfuscateFilenameChange
                             )
@@ -766,7 +769,7 @@ fun ConfigureEncryptScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
                                     shape = RoundedCornerShape(14.dp),
-                                    label = { Text("自定义输出文件名（可选）") },
+                                    label = { Text(s.customNameLabel) },
                                     placeholder = { Text(previewOutputFilename) }
                                 )
                             }
@@ -775,24 +778,24 @@ fun ConfigureEncryptScreen(
                                 state.outputMode == OutputFormatMode.STANDARD_PDF
                             ) {
                                 ToggleSettingLine(
-                                    title = "允许打印文档",
-                                    subtitle = "PDF 标准权限标志",
+                                    title = s.allowPrintTitle,
+                                    subtitle = s.allowPrintSub,
                                     checked = state.permissions.allowPrint,
                                     onCheckedChange = { allow ->
                                         onPermissionsChange { it.copy(allowPrint = allow) }
                                     }
                                 )
                                 ToggleSettingLine(
-                                    title = "允许复制文本内容",
-                                    subtitle = "关闭后可阻止遵循规范的阅读器直接复制文字",
+                                    title = s.allowCopyTitle,
+                                    subtitle = s.allowCopySub,
                                     checked = state.permissions.allowCopyContent,
                                     onCheckedChange = { allow ->
                                         onPermissionsChange { it.copy(allowCopyContent = allow) }
                                     }
                                 )
                                 ToggleSettingLine(
-                                    title = "允许修改或增删页面",
-                                    subtitle = "关闭后将禁止编辑文档结构",
+                                    title = s.allowModifyTitle,
+                                    subtitle = s.allowModifySub,
                                     checked = state.permissions.allowModify,
                                     onCheckedChange = { allow ->
                                         onPermissionsChange { it.copy(allowModify = allow) }
@@ -800,7 +803,7 @@ fun ConfigureEncryptScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "密匣专享模式自动强制锁定：禁止截屏录屏（FLAG_SECURE）、禁止导出明文、仅限安卓端 PDF 密匣离线解密渲染。",
+                                    text = s.exclusivePolicyFootnote,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant
                                 )
@@ -829,6 +832,7 @@ private fun AlgorithmToggleRow(
     selectedAlgorithm: EncryptionAlgorithm,
     onAlgorithmChange: (EncryptionAlgorithm) -> Unit
 ) {
+    val s = LocalSealStrings.current
     val algorithms = EncryptionAlgorithm.entries
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -851,7 +855,7 @@ private fun AlgorithmToggleRow(
                 colors = ToggleButtonDefaults.outlinedToggleButtonColors()
             ) {
                 Text(
-                    text = if (algo == EncryptionAlgorithm.AES_256) "AES-256 推荐" else "AES-128 兼容",
+                    text = if (algo == EncryptionAlgorithm.AES_256) s.aes256RecShort else s.aes128CompatShort,
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -859,7 +863,7 @@ private fun AlgorithmToggleRow(
     }
     Spacer(modifier = Modifier.height(6.dp))
     Text(
-        text = "${selectedAlgorithm.specBadge} · ${selectedAlgorithm.description}",
+        text = "${selectedAlgorithm.specBadge} · ${s.algoDesc(selectedAlgorithm)}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.sealpdf.app.core.crypto.PasswordStrengthLevel
 import cn.sealpdf.app.core.crypto.PasswordStrengthReport
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.LocalSealPalette
 import cn.sealpdf.app.ui.theme.StrengthExcellentColor
 import cn.sealpdf.app.ui.theme.StrengthFairColor
@@ -77,6 +78,7 @@ fun ExpressiveTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
+    val s = LocalSealStrings.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -93,7 +95,7 @@ fun ExpressiveTopBar(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "返回",
+                    contentDescription = s.backCd,
                     tint = cs.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
@@ -451,6 +453,7 @@ fun PasswordStrengthBar(
         label = "strength_score"
     )
 
+    val s = LocalSealStrings.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -458,7 +461,7 @@ fun PasswordStrengthBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = report.hint,
+                text = s.strengthHint(report.level, report.entropyBits),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (report.level == PasswordStrengthLevel.WEAK) {
                     StrengthWeakColor
@@ -469,7 +472,7 @@ fun PasswordStrengthBar(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = report.level.label,
+                text = s.strengthLabel(report.level),
                 style = MaterialTheme.typography.labelMedium,
                 color = activeColor,
                 fontWeight = FontWeight.Bold
@@ -530,7 +533,7 @@ fun ExpressiveProcessingCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "全程本地计算，绝无数据上传",
+                text = LocalSealStrings.current.processingLocalNote,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -619,7 +622,7 @@ fun ExpressiveSplitShareButton(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.ExpandMore,
-                            contentDescription = "更多导出与分享选项",
+                            contentDescription = LocalSealStrings.current.moreOptionsCd,
                             modifier = Modifier
                                 .size(22.dp)
                                 .rotate(chevronRotation)

@@ -49,6 +49,7 @@ import cn.sealpdf.app.ui.components.ExpressiveGroupCard
 import cn.sealpdf.app.ui.components.ExpressiveRow
 import cn.sealpdf.app.ui.components.GroupLabel
 import cn.sealpdf.app.ui.components.ZeroNetworkShieldPill
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.theme.LocalSealPalette
 
 @Composable
@@ -64,6 +65,7 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val cs = MaterialTheme.colorScheme
     val palette = LocalSealPalette.current
+    val s = LocalSealStrings.current
 
     Column(
         modifier = modifier
@@ -75,7 +77,6 @@ fun HomeScreen(
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // BioUnlock-aligned Crisp Top Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -83,12 +84,12 @@ fun HomeScreen(
         ) {
             Column {
                 Text(
-                    text = "PDF 密匣",
+                    text = s.appTitle,
                     style = MaterialTheme.typography.headlineMedium,
                     color = cs.onBackground
                 )
                 Text(
-                    text = "SealPDF · 零联网本地隐私封缄",
+                    text = s.appSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
@@ -104,7 +105,7 @@ fun HomeScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Badge,
-                            contentDescription = "证书与密钥管理",
+                            contentDescription = s.cdCertManager,
                             tint = cs.primary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -120,7 +121,7 @@ fun HomeScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "设置与安全",
+                            contentDescription = s.cdSettings,
                             tint = cs.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -136,14 +137,13 @@ fun HomeScreen(
             contentAlignment = Alignment.CenterStart
         ) {
             ZeroNetworkShieldPill(
-                label = "纯离线运行 · 0 网络权限 · 口令 / 证书双模",
+                label = s.homeShieldBadge,
                 onClick = onOpenSettings
             )
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Hero Expressive Encryption Card (BioUnlock crisp surface + subtle accent wash)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(26.dp),
@@ -189,7 +189,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "选择要加密的 PDF",
+                        text = s.homeHeroTitle,
                         style = MaterialTheme.typography.headlineSmall,
                         color = cs.onSurface,
                         textAlign = TextAlign.Center
@@ -198,7 +198,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "本地强加密并彻底剥离隐私元数据\n支持苹果免装软件口令直开、X.509 证书加密与安卓防截屏密匣",
+                        text = s.homeHeroSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -223,7 +223,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "从手机选择 PDF 文档",
+                            text = s.homePickPdfBtn,
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -233,28 +233,27 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // BioUnlock-style Grouped Quick Actions & Capabilities
         Column(modifier = Modifier.fillMaxWidth()) {
-            GroupLabel("离线沙箱与证书")
+            GroupLabel(s.homeGroupTitle)
             ExpressiveGroupCard {
                 ExpressiveRow(
                     icon = Icons.Rounded.Visibility,
-                    title = "离线防截屏沙箱阅读",
-                    subtitle = "零联网解密验证：支持口令 PDF、X.509 证书 PDF（免口令）与 .sealpdf 专享密匣",
+                    title = s.homeOfflineReaderTitle,
+                    subtitle = s.homeOfflineReaderSub,
                     onClick = onPickPdfToViewOffline
                 )
                 ExpressiveDivider()
                 ExpressiveRow(
                     icon = Icons.Rounded.Badge,
-                    title = "X.509 证书加密与私钥簿",
-                    subtitle = "我的证书 $identityCount · 好友公钥 $recipientCount（免传口令，兼容 Acrobat/Foxit）",
+                    title = s.homeCertTitle,
+                    subtitle = s.homeCertSummary(identityCount, recipientCount),
                     onClick = onOpenCertificates
                 )
                 ExpressiveDivider()
                 CapabilityLine(
                     icon = Icons.Rounded.PhoneIphone,
-                    title = "苹果免装软件 + 深度元数据净化",
-                    subtitle = "默认 AES-256，iPhone 原生输口令直开；彻底剥离作者、软件、XMP 与历史记录"
+                    title = s.homeAppleMetaTitle,
+                    subtitle = s.homeAppleMetaSub
                 )
             }
         }

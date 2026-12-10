@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PDF 密匣</string>
-    <string name="intent_encrypt_label">用 PDF 密匣加密</string>
-    <string name="intent_view_label">PDF 密匣离线阅读</string>
-    <string name="intent_view_exclusive_label">用 PDF 密匣打开专享文件</string>
+    <string name="app_name">SealPDF</string>
+    <string name="intent_encrypt_label">Encrypt with SealPDF</string>
+    <string name="intent_view_label">Open Offline in SealPDF</string>
+    <string name="intent_view_exclusive_label">Open Vault in SealPDF</string>
 </resources>

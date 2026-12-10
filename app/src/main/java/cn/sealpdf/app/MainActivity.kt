@@ -72,6 +72,7 @@ import cn.sealpdf.app.ui.encrypt.EncryptResultScreen
 import cn.sealpdf.app.ui.encrypt.EncryptUiState
 import cn.sealpdf.app.ui.encrypt.EncryptViewModel
 import cn.sealpdf.app.ui.encrypt.HomeScreen
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
 import cn.sealpdf.app.ui.settings.AboutScreen
 import cn.sealpdf.app.ui.settings.SettingsScreen
 import cn.sealpdf.app.ui.theme.SealPdfTheme
@@ -125,7 +126,8 @@ class MainActivity : ComponentActivity() {
 
             SealPdfTheme(
                 themeMode = settings.themeMode,
-                themeColor = settings.themeColor
+                themeColor = settings.themeColor,
+                language = settings.language
             ) {
                 SealPdfRoot(
                     encryptState = encryptState,
@@ -211,6 +213,7 @@ private fun SealPdfRoot(
     onShareViaSystem: (File, String, String) -> Boolean
 ) {
     val context = LocalContext.current
+    val s = LocalSealStrings.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -316,7 +319,7 @@ private fun SealPdfRoot(
                             LoadingIndicator(modifier = Modifier.size(56.dp))
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "正在本地体检 PDF 与元数据…",
+                                text = s.inspectingTitle,
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -414,7 +417,7 @@ private fun SealPdfRoot(
                                 encryptState.outcome.outputMode.mimeType
                             )
                             if (!ok) {
-                                scope.launch { snackbarHostState.showSnackbar("未找到可接收该文件的应用") }
+                                scope.launch { snackbarHostState.showSnackbar(s.toastNoShareTarget) }
                             }
                         },
                         onShareViaSystem = {
@@ -424,7 +427,7 @@ private fun SealPdfRoot(
                                 encryptState.outcome.outputMode.mimeType
                             )
                             if (!ok) {
-                                scope.launch { snackbarHostState.showSnackbar("无法唤起系统分享面板") }
+                                scope.launch { snackbarHostState.showSnackbar(s.toastNoChooser) }
                             }
                         },
                         onSaveLocally = {
@@ -486,7 +489,7 @@ private fun SealPdfRoot(
                             scope.launch(Dispatchers.IO) {
                                 TempFileVault.purgeAllTempFiles(context)
                             }
-                            scope.launch { snackbarHostState.showSnackbar("全部私有临时缓存已覆写并销毁") }
+                            scope.launch { snackbarHostState.showSnackbar(s.toastPurgedCache) }
                         },
                         onOpenAbout = { subPage = SubOverlayPage.ABOUT },
                         onBack = { subPage = SubOverlayPage.NONE }
@@ -522,6 +525,7 @@ private fun SourcePasswordDialog(
     onSubmit: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalSealStrings.current
     var pwd by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
 
@@ -535,11 +539,11 @@ private fun SourcePasswordDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("原文件已加密") },
+        title = { Text(s.sourceEncryptedTitle) },
         text = {
             Column {
                 Text(
-                    text = "「$displayName」已有打开口令，请先输入原口令解锁，再执行净化与重新加密。",
+                    text = s.sourceEncryptedBody(displayName),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -549,10 +553,10 @@ private fun SourcePasswordDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    label = { Text("原打开口令") },
+                    label = { Text(s.sourcePasswordLabel) },
                     isError = wrongPassword,
                     supportingText = if (wrongPassword) {
-                        { Text("口令错误，请重试") }
+                        { Text(s.sourcePasswordWrong) }
                     } else null,
                     visualTransformation = if (visible) {
                         VisualTransformation.None
@@ -583,10 +587,10 @@ private fun SourcePasswordDialog(
                 onClick = { onSubmit(pwd) },
                 enabled = pwd.isNotEmpty(),
                 shape = CircleShape
-            ) { Text("解锁继续") }
+            ) { Text(s.unlockContinueBtn) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }

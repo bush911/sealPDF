@@ -24,8 +24,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import cn.sealpdf.app.data.AppLanguage
 import cn.sealpdf.app.data.ThemeColor
 import cn.sealpdf.app.data.ThemeMode
+import cn.sealpdf.app.ui.i18n.LocalSealStrings
+import cn.sealpdf.app.ui.i18n.SealStrings
 
 data class SealSemanticPalette(
     val isDark: Boolean,
@@ -180,9 +183,11 @@ fun buildSealColorScheme(
 fun SealPdfTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     themeColor: ThemeColor = ThemeColor.EMERALD,
+    language: AppLanguage = AppLanguage.SYSTEM,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = SealStrings.resolve(language)
     val isDark = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -232,7 +237,10 @@ fun SealPdfTheme(
         }
     }
 
-    CompositionLocalProvider(LocalSealPalette provides semantic) {
+    CompositionLocalProvider(
+        LocalSealPalette provides semantic,
+        LocalSealStrings provides strings
+    ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
