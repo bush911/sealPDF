@@ -6,7 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val keystorePropsFile = rootProject.file("signing/keystore.properties")
+val keystorePropsFile = listOf(
+    rootProject.file("private/signing/keystore.properties"),
+    rootProject.file("signing/keystore.properties")
+).firstOrNull { it.exists() } ?: rootProject.file("private/signing/keystore.properties")
 val keystoreProps = Properties()
 if (keystorePropsFile.exists()) {
     keystoreProps.load(keystorePropsFile.inputStream())
